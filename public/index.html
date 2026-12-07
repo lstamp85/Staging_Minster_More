@@ -172,6 +172,18 @@
 
 
 
+
+  /* FESTIVE (until 1 January): garland under the header, holly on the logo, light snow */
+  body.festive header.site::after{content:"";position:absolute;left:0;right:0;bottom:-14px;height:20px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 20' width='160' height='20'%3E%3Cpath d='M0 2 Q20 10 40 2 T80 2 T120 2 T160 2' fill='none' stroke='%233f8562' stroke-width='1.6'/%3E%3Crect x='18.4' y='6.2' width='3.2' height='2.4' rx='.6' fill='%23b8a56a'/%3E%3Ccircle cx='20' cy='12.7' r='4.6' fill='%23e2875e'/%3E%3Ccircle cx='18.5' cy='11.2' r='1.2' fill='%23fff' fill-opacity='.55'/%3E%3Crect x='58.4' y='6.2' width='3.2' height='2.4' rx='.6' fill='%23b8a56a'/%3E%3Ccircle cx='60' cy='12.7' r='4.6' fill='%231fa6ad'/%3E%3Ccircle cx='58.5' cy='11.2' r='1.2' fill='%23fff' fill-opacity='.55'/%3E%3Crect x='98.4' y='6.2' width='3.2' height='2.4' rx='.6' fill='%23b8a56a'/%3E%3Ccircle cx='100' cy='12.7' r='4.6' fill='%23c8102e'/%3E%3Ccircle cx='98.5' cy='11.2' r='1.2' fill='%23fff' fill-opacity='.55'/%3E%3Crect x='138.4' y='6.2' width='3.2' height='2.4' rx='.6' fill='%23b8a56a'/%3E%3Ccircle cx='140' cy='12.7' r='4.6' fill='%23d9a63a'/%3E%3Ccircle cx='138.5' cy='11.2' r='1.2' fill='%23fff' fill-opacity='.55'/%3E%3C/svg%3E") repeat-x;background-size:160px 20px;pointer-events:none;}
+  body.festive header.site .logo{position:relative;}
+  body.festive header.site .logo::after,body.festive .mobile-drawer .logo::after{content:"";position:absolute;width:.85em;height:.85em;right:-1.15em;top:-.42em;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 14C10 9.5 6 8 2.5 10.5c2 .8 2.4 2.6 1.4 4.6 3.2.4 6.2 0 8.1-1.1z' fill='%232f6b4f'/%3E%3Cpath d='M12 14c2-4.5 6-6 9.5-3.5-2 .8-2.4 2.6-1.4 4.6-3.2.4-6.2 0-8.1-1.1z' fill='%233f8562'/%3E%3Ccircle cx='10.3' cy='12.6' r='2.1' fill='%23c8102e'/%3E%3Ccircle cx='13.7' cy='12.6' r='2.1' fill='%23d92b42'/%3E%3Ccircle cx='12' cy='10' r='2.1' fill='%23b00d26'/%3E%3C/svg%3E") no-repeat center/contain;transform:rotate(14deg);pointer-events:none;}
+  body.festive .mobile-drawer .logo{position:relative;}
+  .festive-greet{display:inline-flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--hairline);border-radius:999px;padding:7px 14px 7px 10px;font-size:14px;font-weight:600;margin:0 0 18px;}
+  .festive-greet i{width:18px;height:18px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l2.6 6.3 6.8.5-5.2 4.4 1.6 6.6L12 16.3 6.2 19.8l1.6-6.6L2.6 8.8l6.8-.5z' fill='%23d9a63a'/%3E%3C/svg%3E") no-repeat center/contain;display:inline-block;}
+  .foot-festive{display:flex;align-items:center;gap:8px;margin:0 0 14px;font-size:14px;color:oklch(0.975 0.006 258/.9);}
+  .foot-festive i{width:20px;height:20px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 14C10 9.5 6 8 2.5 10.5c2 .8 2.4 2.6 1.4 4.6 3.2.4 6.2 0 8.1-1.1z' fill='%232f6b4f'/%3E%3Cpath d='M12 14c2-4.5 6-6 9.5-3.5-2 .8-2.4 2.6-1.4 4.6-3.2.4-6.2 0-8.1-1.1z' fill='%233f8562'/%3E%3Ccircle cx='10.3' cy='12.6' r='2.1' fill='%23c8102e'/%3E%3Ccircle cx='13.7' cy='12.6' r='2.1' fill='%23d92b42'/%3E%3Ccircle cx='12' cy='10' r='2.1' fill='%23b00d26'/%3E%3C/svg%3E") no-repeat center/contain;display:inline-block;}
+  #snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:45;}
+  @media print{ #snow{display:none;} }
   /* REFRESHMENTS */
   .pre-points{list-style:none;margin:20px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px;}
   .pre-points li{background:var(--card);border:1px solid var(--hairline);border-radius:999px;padding:8px 14px;font-size:14px;font-weight:600;}
@@ -545,6 +557,7 @@
     <div>
       <a class="logo" href="#/" style="color:#f8f5ee;font-size:26px;margin-bottom:14px;">minster more<span class="lp">+</span></a>
       <p style="font-size:14px;color:oklch(0.975 0.006 258/.8);max-width:30ch;line-height:1.5;margin:0 0 14px;">The fundraising community for The Minster School, Southwell.</p>
+      <p class="foot-festive" id="footFestive" hidden><i aria-hidden="true"></i>Merry Christmas and a happy New Year</p>
       <button class="btn btn-coral btn-small foot-donate" data-donate>Make a donation</button>
     </div>
     <div>
@@ -809,12 +822,51 @@ function donatePanel(){
     </div>`;
 }
 
+
+/* ---------------- FESTIVE (switches itself off at midnight on 1 January 2027, UK time) ---------------- */
+const FESTIVE = Date.now() < Date.parse('2027-01-01T00:00:00Z');
+function startFestive(){
+  if(!FESTIVE) return;
+  document.body.classList.add('festive');
+  const ff = document.getElementById('footFestive'); if(ff) ff.hidden = false;
+  if(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const c = document.createElement('canvas'); c.id = 'snow'; c.setAttribute('aria-hidden','true'); document.body.appendChild(c);
+  const ctx = c.getContext('2d'); if(!ctx) return;
+  let w, h, dpr, flakes = [];
+  function size(){
+    dpr = Math.min(window.devicePixelRatio || 1, 2); w = innerWidth; h = innerHeight;
+    c.width = w*dpr; c.height = h*dpr; ctx.setTransform(dpr,0,0,dpr,0,0);
+    const n = w < 700 ? 18 : 36;
+    while(flakes.length < n) flakes.push(newFlake(true));
+    flakes.length = n;
+  }
+  function newFlake(anywhere){ return {x:Math.random()*w, y:anywhere?Math.random()*h:-10, r:1.2+Math.random()*2.4, vy:.25+Math.random()*.55, vx:(Math.random()-.5)*.3, ph:Math.random()*6.28}; }
+  size(); addEventListener('resize', size);
+  let last = 0, running = true;
+  document.addEventListener('visibilitychange', ()=>{ running = !document.hidden; if(running) requestAnimationFrame(tick); });
+  function tick(t){
+    if(!running) return;
+    const dt = Math.min(50, t - (last || t)) / 16.7; last = t;
+    ctx.clearRect(0,0,w,h);
+    for(const f of flakes){
+      f.ph += .01*dt; f.y += f.vy*dt; f.x += (f.vx + Math.sin(f.ph)*.25)*dt;
+      if(f.y > h+10 || f.x < -10 || f.x > w+10) Object.assign(f, newFlake(false));
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283);
+      ctx.fillStyle = 'rgba(150,178,205,.55)'; ctx.fill();
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+startFestive();
+
 /* ---------------- PAGES ---------------- */
 function pageHome(){
   const ideas = data.ideas.slice(0,3), events = data.events.slice(0,3);
   return `
     <div class="hero">
       <div>
+        ${FESTIVE ? `<div class="festive-greet"><i aria-hidden="true"></i>Merry Christmas from all at Minster More</div>` : ''}
         <div class="eyebrow">The fundraising community for The Minster School</div>
         <h1>Making more possible for every student.</h1>
         <p class="lede">You suggest it. Everyone votes. We fund it — and show exactly where every pound goes.</p>
