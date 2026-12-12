@@ -689,8 +689,15 @@ function route(){
   render();
   window.scrollTo(0,0);
   trackPage();
+  countVisit();
 }
 window.addEventListener('hashchange', route);
+
+// Visitor count for the committee: no cookies and nothing stored on the device,
+// so it counts everyone whatever they choose in the cookie banner.
+function countVisit(){
+  try{ fetch('/api/hit', {method:'POST', keepalive:true, headers:{'Content-Type':'application/json'}, body: JSON.stringify({page})}).catch(()=>{}); }catch(e){}
+}
 
 /* ---------------- COMPONENTS ---------------- */
 function navHTML(){
@@ -1682,6 +1689,7 @@ function pagePrivacy(){
       <p><b>Analytics (only if you say yes).</b> With your permission we use Google Analytics to count visits and see which pages and features are used, such as how many people start a donation, so we can improve the site. It sets cookies called <code>_ga</code> and <code>_ga_D7ZNH930GX</code>, which last up to 13 months. Google processes this data for us. We have turned off advertising features and Google signals, and we never send your name, email or payment details to Google.</p>
       <p>We don't use advertising cookies. Stripe sets its own cookies on its payment pages to process payments and prevent fraud.</p>
       <p>You're currently <b id="cookieState">${analyticsAllowed() ? 'allowing' : 'not allowing'}</b> analytics cookies. <button class="link" data-cookie-settings style="font-size:inherit;padding:0;">Change your cookie settings</button></p>
+      <p><b>Visitor counts (no cookies).</b> To see how many people visit each day, our server turns your connection and browser details into an anonymous code that changes every day. Nothing is stored on your device, we don't keep your IP address, and the code can't be used to identify you or follow you from one day to the next.</p>
       <h2>Who we share it with</h2>
       <p>Only the services that run the site (Stripe for payments, Supabase for our database, Railway for hosting, Resend for emails, and Google Analytics if you allow it) and HMRC for Gift Aid claims. We never sell your information.</p>
       <h2>Your rights</h2>

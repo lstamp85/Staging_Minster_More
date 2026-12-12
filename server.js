@@ -892,6 +892,36 @@ app.post('/api/admin/stripe-sync', async (req, res) => {
   res.json({ checked: (pending || []).length, recorded, unpaid, failed, lastError, webhookSecretSet: WEBHOOK_SECRETS.length > 0, webhooks });
 });
 
+// ---------------------------------------------------------------------
+// Visitor counts (no cookies). Each browser gets an anonymous code for the
+// day from its connection + browser + a secret that changes daily, so the
+// same person is one visitor per day and can't be followed across days.
+// ---------------------------------------------------------------------
+const BOT_RE = /bot|crawl|spider|slurp|preview|headless|lighthouse|monitor|pingdom|uptime|curl|wget|python|axios|node-fetch|facebookexternalhit|embedly|whatsapp|validator/i;
+function londonDay(d = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+}
+app.post('/api/hit', rateLimit(120), async (req, res) => {
+  res.status(204).end();
+  try {
+    const ua = req.get('user-agent') || '';
+    if (!db || !ua || BOT_RE.test(ua)) return;
+    const day = londonDay();
+    const secret = crypto.createHmac('sha256', SUPABASE_SERVICE_ROLE_KEY || 'mm').update('visits:' + day).digest();
+    const visitor = crypto.createHmac('sha256', secret).update((req.ip || '') + '|' + ua + '|' + (req.get('accept-language') || '')).digest('base64url').slice(0, 22);
+    const page = str(req.body && req.body.page, 60).replace(/[^\w\-\/]/g, '') || 'home';
+    await db.rpc('record_site_visit', { p_day: day, p_visitor: visitor, p_page: page });
+  } catch (err) { /* counting must never break the site */ }
+});
+app.get('/api/admin/visits', async (req, res) => {
+  if (!(await requireAdmin(req, res))) return;
+  const days = Math.min(Math.max(int(req.query.days) || 90, 7), 400);
+  const from = londonDay(new Date(Date.now() - (days - 1) * 864e5));
+  const { data, error } = await db.rpc('site_visit_stats', { p_from: from });
+  if (error) return res.status(500).json({ error: /function|does not exist|schema cache/i.test(error.message) ? 'Run the 2026-12-12-site-visits.sql update in Supabase first.' : error.message });
+  res.json({ from, today: londonDay(), days: (data || []).map(r => ({ day: r.day, visitors: Number(r.visitors), views: Number(r.views) })) });
+});
+
 // Committee calendar feed and admin calendar link
 calendarRoutes(app, db);
 
