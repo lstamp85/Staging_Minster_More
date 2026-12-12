@@ -919,7 +919,9 @@ app.get('/api/admin/visits', async (req, res) => {
   const from = londonDay(new Date(Date.now() - (days - 1) * 864e5));
   const { data, error } = await db.rpc('site_visit_stats', { p_from: from });
   if (error) return res.status(500).json({ error: /function|does not exist|schema cache/i.test(error.message) ? 'Run the 2026-12-12-site-visits.sql update in Supabase first.' : error.message });
-  res.json({ from, today: londonDay(), days: (data || []).map(r => ({ day: r.day, visitors: Number(r.visitors), views: Number(r.views) })) });
+  // Earlier numbers imported from Google Analytics (optional table)
+  const ga = await db.from('site_visits_ga').select('day,users').gte('day', from).order('day');
+  res.json({ from, today: londonDay(), days: (data || []).map(r => ({ day: r.day, visitors: Number(r.visitors), views: Number(r.views) })), ga: ga.error ? [] : ga.data });
 });
 
 // Committee calendar feed and admin calendar link

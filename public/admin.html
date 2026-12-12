@@ -67,6 +67,9 @@
   .vis-chart{width:100%;height:auto;display:block;}
   .vis-chart text{font-size:11px;fill:var(--ink-soft);font-family:inherit;}
   .vis-range{display:flex;gap:6px;}
+  .vis-legend{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:13px;color:var(--ink-soft);margin:-4px 0 8px;}
+  .vis-legend i{display:inline-block;width:22px;height:3px;border-radius:2px;vertical-align:middle;margin-right:8px;}
+  .vis-legend i.dash{background:repeating-linear-gradient(90deg,oklch(0.55 0.12 220) 0 6px,transparent 6px 10px);}
   .vis-range .on{background:var(--ink);color:var(--paper);}
   .stat .l{font-size:12px;text-transform:uppercase;letter-spacing:.08em;font-weight:700;color:var(--ink-soft);}
   .stat.dark .l{color:var(--cyan);}
@@ -1127,28 +1130,33 @@ async function giftAidView(){
 /* ---------------- VISITORS ---------------- */
 function visitorDays(res){
   const map = new Map(res.days.map(r=>[r.day, r]));
+  const ga = new Map((res.ga||[]).map(r=>[r.day, r.users]));
   const out = []; const end = new Date(res.today+'T12:00:00Z');
   for(let t = new Date(res.from+'T12:00:00Z'); t <= end; t = new Date(t.getTime()+864e5)){
     const k = t.toISOString().slice(0,10); const r = map.get(k);
-    out.push({day:k, visitors:r?r.visitors:0, views:r?r.views:0});
+    out.push({day:k, visitors:r?r.visitors:0, views:r?r.views:0, ga: ga.has(k) ? ga.get(k) : null});
   }
   return out;
 }
 function visitorChart(rows){
   const W=900, H=280, L=44, R=16, T=16, B=34, w=W-L-R, h=H-T-B;
-  const max = Math.max(5, ...rows.map(r=>r.visitors));
+  const max = Math.max(5, ...rows.map(r=>Math.max(r.visitors, r.ga||0)));
   const step = Math.pow(10, Math.floor(Math.log10(max))); const top = Math.ceil(max/step)*step;
   const ticks = [0, top/4, top/2, top*3/4, top].map(v=>Math.round(v));
   const x = i => L + (rows.length<2 ? w/2 : i*w/(rows.length-1));
   const y = v => T + h - (v/top)*h;
-  const pts = rows.map((r,i)=>`${x(i).toFixed(1)},${y(r.visitors).toFixed(1)}`).join(' ');
+  const start = rows.findIndex(r=>r.visitors>0);
+  const pts = start<0 ? '' : rows.map((r,i)=>i<start?'':`${x(i).toFixed(1)},${y(r.visitors).toFixed(1)}`).filter(Boolean).join(' ');
+  const gaPts = rows.map((r,i)=>r.ga==null?'':`${x(i).toFixed(1)},${y(r.ga).toFixed(1)}`).filter(Boolean).join(' ');
+  const hasGa = rows.some(r=>r.ga!=null);
   const every = Math.max(1, Math.ceil(rows.length/8));
   const lab = r => new Date(r.day+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short'});
   return `<svg class="vis-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Visitors per day">
     ${ticks.map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="oklch(0.24 0.05 258 / .1)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${v}</text>`).join('')}
     ${rows.map((r,i)=> (i%every===0 && rows.length-1-i >= every*0.7) || i===rows.length-1 ? `<text x="${x(i)}" y="${H-10}" text-anchor="middle">${lab(r)}</text>` : '').join('')}
-    <polyline points="${pts}" fill="none" stroke="var(--coral)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
-    ${rows.length<=45 ? rows.map((r,i)=>`<circle cx="${x(i)}" cy="${y(r.visitors)}" r="3.5" fill="var(--coral)"><title>${lab(r)}: ${r.visitors} visitors, ${r.views} page views</title></circle>`).join('') : ''}
+    ${gaPts ? `<polyline points="${gaPts}" fill="none" stroke="oklch(0.55 0.12 220)" stroke-width="2.5" stroke-dasharray="6 5" stroke-linejoin="round"/>` : ''}
+    ${pts ? `<polyline points="${pts}" fill="none" stroke="var(--coral)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>` : ''}
+    ${rows.length<=45 ? rows.map((r,i)=> i<start || start<0 ? '' : `<circle cx="${x(i)}" cy="${y(r.visitors)}" r="3.5" fill="var(--coral)"><title>${lab(r)}: ${r.visitors} visitors, ${r.views} page views</title></circle>`).join('') : ''}
   </svg>`;
 }
 async function visitorsView(){
@@ -1157,34 +1165,39 @@ async function visitorsView(){
   const all = visitorDays(res);
   let rows = all.slice(-days);
   // Start the chart when counting began, rather than a flat line of empty days
-  const first = rows.findIndex(r=>r.visitors>0);
+  const first = rows.findIndex(r=>r.visitors>0 || r.ga>0);
   if(first > 0) rows = rows.slice(Math.min(first, Math.max(0, rows.length-7)));
   const sum = (list,k)=>list.reduce((t,r)=>t+r[k],0);
-  const today = all[all.length-1], yest = all[all.length-2] || {visitors:0,views:0};
-  const last7 = all.slice(-7), last30 = all.slice(-30);
-  const busiest = rows.reduce((b,r)=>r.visitors>b.visitors?r:b, rows[0]);
+  // Before our own counting began, fall back to Google Analytics for that day
+  const startIdx = all.findIndex(r=>r.visitors>0);
+  all.forEach((r,i)=>{ r.best = (startIdx>=0 && i>=startIdx) ? r.visitors : (r.ga||0); r.fromGa = !(startIdx>=0 && i>=startIdx) && r.ga!=null; });
+  const tile = list => { const n = list.reduce((t,r)=>t+r.best,0), v = list.reduce((t,r)=>t+(r.fromGa?0:r.views),0), g = list.filter(r=>r.fromGa).reduce((t,r)=>t+r.best,0);
+    return {n, sub: g && g===n ? 'from Google Analytics' : g ? `${v} page views · ${g} from Google Analytics` : `${v} page views`}; };
+  const tToday = tile(all.slice(-1)), tYest = tile(all.slice(-2,-1)), t7 = tile(all.slice(-7)), t30 = tile(all.slice(-30));
+  const busiest = rows.reduce((b,r)=>r.best>b.best?r:b, rows[0]);
   const nice = k => new Date(k+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
   return `
     <div class="head"><div><h1>Visitors</h1><p>How many people visit the website each day. Counted without cookies, so everyone is included, whatever they choose in the cookie banner.</p></div>
       <div class="actions vis-range">${[30,90,365].map(n=>`<button class="btn btn-ghost btn-sm ${days===n?'on':''}" data-vis-days="${n}">${n===365?'1 year':n+' days'}</button>`).join('')}</div></div>
     <div class="stats">
-      <div class="stat dark"><div class="l" style="color:inherit;opacity:.75">Today</div><div class="n">${today.visitors}</div><div class="muted" style="color:inherit;opacity:.75">${today.views} page views</div></div>
-      <div class="stat"><div class="l">Yesterday</div><div class="n">${yest.visitors}</div><div class="muted">${yest.views} page views</div></div>
-      <div class="stat"><div class="l">Last 7 days</div><div class="n">${sum(last7,'visitors')}</div><div class="muted">${sum(last7,'views')} page views</div></div>
-      <div class="stat"><div class="l">Last 30 days</div><div class="n">${sum(last30,'visitors')}</div><div class="muted">${sum(last30,'views')} page views</div></div>
+      <div class="stat dark"><div class="l" style="color:inherit;opacity:.75">Today</div><div class="n">${tToday.n}</div><div class="muted" style="color:inherit;opacity:.75">${tToday.sub}</div></div>
+      <div class="stat"><div class="l">Yesterday</div><div class="n">${tYest.n}</div><div class="muted">${tYest.sub}</div></div>
+      <div class="stat"><div class="l">Last 7 days</div><div class="n">${t7.n}</div><div class="muted">${t7.sub}</div></div>
+      <div class="stat"><div class="l">Last 30 days</div><div class="n">${t30.n}</div><div class="muted">${t30.sub}</div></div>
     </div>
     <div class="card">
       <h2 style="margin-top:0">Visitors per day</h2>
-      ${sum(rows,'visitors') ? visitorChart(rows) : `<div class="empty">No visits counted yet. Counting started when this page was added, so the first numbers appear once people visit the site.</div>`}
-      ${busiest && busiest.visitors ? `<p class="muted" style="margin-bottom:0">Busiest day in this period: <b>${nice(busiest.day)}</b> with ${busiest.visitors} visitors.</p>` : ''}
+      ${rows.some(r=>r.ga!=null) ? `<div class="vis-legend"><span><i style="background:var(--coral)"></i>Visitors (everyone, counted from 12 Dec)</span><span><i class="dash"></i>Google Analytics before that (only people who accepted cookies)</span></div>` : ''}
+      ${sum(rows,'visitors') || rows.some(r=>r.ga) ? visitorChart(rows) : `<div class="empty">No visits counted yet. Counting started when this page was added, so the first numbers appear once people visit the site.</div>`}
+      ${busiest && busiest.best ? `<p class="muted" style="margin-bottom:0">Busiest day in this period: <b>${nice(busiest.day)}</b> with ${busiest.best} visitors${busiest.fromGa?' (Google Analytics)':''}.</p>` : ''}
     </div>
     <div class="card table-wrap">
       <details><summary><b>Day by day</b></summary>
-      <table><thead><tr><th>Day</th><th class="r">Visitors</th><th class="r">Page views</th></tr></thead><tbody>
-        ${rows.slice().reverse().map(r=>`<tr><td>${nice(r.day)}</td><td class="r">${r.visitors}</td><td class="r">${r.views}</td></tr>`).join('')}
+      <table><thead><tr><th>Day</th><th class="r">Visitors</th><th class="r">Page views</th><th class="r">Google Analytics</th></tr></thead><tbody>
+        ${rows.slice().reverse().map(r=>`<tr><td>${nice(r.day)}</td><td class="r">${r.visitors}</td><td class="r">${r.views}</td><td class="r">${r.ga==null?'–':r.ga}</td></tr>`).join('')}
       </tbody></table></details>
     </div>
-    <p class="muted">Someone who visits on several days counts once on each day, so the 7 and 30 day totals add up daily visitors. People sharing one connection on the same type of phone and browser can occasionally count as one. Search engines and bots are left out.</p>`;
+    <p class="muted">Days before 12 December come from Google Analytics, which only counted people who accepted cookies, so they're lower than the real number. Someone who visits on several days counts once on each day, so the 7 and 30 day totals add up daily visitors. People sharing one connection on the same type of phone and browser can occasionally count as one. Search engines and bots are left out.</p>`;
 }
 
 async function adminFetch(url, opts={}){

@@ -671,3 +671,17 @@ revoke all on function public.site_visit_stats(date) from public, anon, authenti
 
 -- Keep a year and a bit
 delete from public.site_visits where day < current_date - 400;
+
+-- Earlier visitor numbers from Google Analytics (1 Nov – 11 Dec 2026), shown on the
+-- Visitors page as a separate line. GA only saw people who accepted analytics cookies.
+-- Paste into Supabase → SQL Editor → New query → Run. Safe to run more than once.
+
+create table if not exists public.site_visits_ga (
+  day       date primary key,
+  users     integer not null default 0,   -- new + returning users that day
+  new_users integer not null default 0,
+  returning_users integer not null default 0
+);
+alter table public.site_visits_ga enable row level security;
+-- No policies: only the website server can read it.
+
